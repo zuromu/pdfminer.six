@@ -1000,17 +1000,22 @@ class PDFDocument:
         except PSEOF as err:
             raise PDFNoValidXRef("Unexpected EOF") from err
         log.debug("read_xref_from: start=%d, token=%r", start, token)
-        if isinstance(token, int):
-            # XRefStream: PDF-1.5
-            parser.seek(pos)
-            parser.reset()
-            xref: PDFBaseXRef = PDFXRefStream()
-            xref.load(parser)
-        else:
-            if token is parser.KEYWORD_XREF:
-                parser.nextline()
-            xref = PDFXRef()
-            xref.load(parser)
+        try:
+            if isinstance(token, int):
+                # XRefStream: PDF-1.5
+                parser.seek(pos)
+                parser.reset()
+                xref: PDFBaseXRef = PDFXRefStream()
+                xref.load(parser)
+            else:
+                if token is parser.KEYWORD_XREF:
+                    parser.nextline()
+                xref = PDFXRef()
+                xref.load(parser)
+        except PDFNoValidXRef:
+            raise
+        except PDFException as err:
+            raise PDFNoValidXRef(f"Invalid xref at position {start}") from err
         xrefs.append(xref)
         trailer = xref.get_trailer()
         log.debug("trailer: %r", trailer)

@@ -1,3 +1,4 @@
+import io
 import itertools
 
 import pytest
@@ -50,6 +51,22 @@ class TestPdfDocument:
 
             with pytest.raises(PDFNoPageLabels):
                 doc.get_page_labels()
+
+    def test_invalid_startxref_falls_back(self):
+        # A startxref pointing at a regular object instead of the xref table
+        # used to raise "PDFDocument is not initialized" while loading the
+        # xref. It should fall back to scanning the file for objects.
+        path = absolute_sample_path("zen_of_python_corrupted.pdf")
+        with open(path, "rb") as fp:
+            data = fp.read()
+        startxref = data.rfind(b"startxref")
+        offset_start = data.index(b"\n", startxref) + 1
+        offset_end = data.index(b"\n", offset_start)
+        corrupted = data[:offset_start] + b"0" + data[offset_end:]
+        parser = PDFParser(io.BytesIO(corrupted))
+        doc = PDFDocument(parser)
+        assert doc.catalog
+        assert len(list(PDFPage.create_pages(doc))) == 1
 
     def test_annotations(self):
         path = absolute_sample_path("contrib/issue-1082-annotations.pdf")
