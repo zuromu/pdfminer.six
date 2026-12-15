@@ -199,7 +199,7 @@ class PDFPage:
         try:
             return parse_rect(resolve1(val) for val in resolve1(value))
 
-        except PDFValueError:
+        except (PDFValueError, TypeError):
             log.warning("Invalid MediaBox in /Page, defaulting to US Letter")
             return us_letter
 
